@@ -124,6 +124,12 @@ public sealed partial class MainPageViewModel : BaseViewModel
     }
 
     [RelayCommand]
+    public async Task RefreshNotifications()
+    {
+        await NotificationFeature.RefreshNotificationsAsync();
+    }
+
+    [RelayCommand]
     public void Update()
     {
         UpdateService.DownloadUpdatesAsync();

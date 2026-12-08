@@ -23,6 +23,11 @@ public interface INotificationFeature : IFeature
     /// </summary>
     void ClearAllNotification();
 
+    /// <summary>
+    /// Re-reads stored notifications and asks the phone to re-send its currently active ones.
+    /// </summary>
+    Task RefreshNotificationsAsync();
+
     void ProcessReplyAction(PairedDevice device, string notificationKey, string replyResultKey, string replyText);
     void ProcessClickAction(PairedDevice device, string notificationKey, int actionIndex);
 }

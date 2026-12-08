@@ -41,6 +41,7 @@ namespace Sefirah.Data.Models;
 [JsonDerivedType(typeof(PlaybackInfo), nameof(PlaybackInfo))]
 [JsonDerivedType(typeof(RemoveConversation), nameof(RemoveConversation))]
 [JsonDerivedType(typeof(RequestApplicationList), nameof(RequestApplicationList))]
+[JsonDerivedType(typeof(RequestActiveNotifications), nameof(RequestActiveNotifications))]
 [JsonDerivedType(typeof(RequestWorkerLaunch), nameof(RequestWorkerLaunch))]
 [JsonDerivedType(typeof(RingerModeState), nameof(RingerModeState))]
 [JsonDerivedType(typeof(SftpServerInfo), nameof(SftpServerInfo))]
@@ -53,6 +54,11 @@ public class Disconnect : SocketMessage;
 public class ClearNotifications : SocketMessage;
 
 public class RequestApplicationList : SocketMessage;
+
+/// <summary>
+/// Asks the phone to re-send every notification currently present in its shade.
+/// </summary>
+public class RequestActiveNotifications : SocketMessage;
 
 public class RequestWorkerLaunch : SocketMessage
 {

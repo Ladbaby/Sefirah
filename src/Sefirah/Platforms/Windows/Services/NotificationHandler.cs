@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.Windows.AppNotifications;
 using Microsoft.Windows.AppNotifications.Builder;
 using Sefirah.Data.AppDatabase.Repository;
@@ -5,6 +6,7 @@ using Sefirah.Data.Models;
 using Sefirah.Helpers;
 using Sefirah.Platforms.Windows.Calling;
 using Sefirah.Utils;
+using Windows.Foundation;
 using Windows.System;
 using static Sefirah.Constants;
 
@@ -541,32 +543,61 @@ public class NotificationHandler(
     /// <inheritdoc />
     public async Task RemoveNotificationById(uint notificationId)
     {
-        await AppNotificationManager.Default.RemoveByIdAsync(notificationId);
+        await RemoveIgnoringMissingAsync(() => AppNotificationManager.Default.RemoveByIdAsync(notificationId));
     }
 
     /// <inheritdoc />
     public async Task RemoveNotificationByTag(string? tag)
     {
         if (string.IsNullOrEmpty(tag)) return;
-        await AppNotificationManager.Default.RemoveByTagAsync(tag);
+        await RemoveIgnoringMissingAsync(() => AppNotificationManager.Default.RemoveByTagAsync(tag));
     }
 
     /// <inheritdoc />
     public async Task RemoveNotificationsByGroup(string? groupKey)
     {
         if (string.IsNullOrEmpty(groupKey)) return;
-        await AppNotificationManager.Default.RemoveByGroupAsync(groupKey);
+        await RemoveIgnoringMissingAsync(() => AppNotificationManager.Default.RemoveByGroupAsync(groupKey));
     }
 
     public async Task RemoveNotificationsByTagAndGroup(string? tag, string? groupKey)
     {
         if (string.IsNullOrEmpty(tag) || string.IsNullOrEmpty(groupKey)) return;
-        await AppNotificationManager.Default.RemoveByTagAndGroupAsync(tag, groupKey);
+        await RemoveIgnoringMissingAsync(() => AppNotificationManager.Default.RemoveByTagAndGroupAsync(tag, groupKey));
     }
 
     /// <inheritdoc />
     public async Task ClearAllNotifications()
     {
-        await AppNotificationManager.Default.RemoveAllAsync();
+        await RemoveIgnoringMissingAsync(() => AppNotificationManager.Default.RemoveAllAsync());
     }
+
+    /// <summary>
+    /// Removes a toast, treating "not found" as success.
+    /// </summary>
+    /// <remarks>
+    /// Removing a toast that the user already dismissed (or that Windows dropped, e.g. on reboot or
+    /// after the notification history was cleared) fails with HRESULT 0x80070490 (Element not found).
+    /// Callers only ever remove to make a notification disappear, so an absent notification is the
+    /// desired end state. This matters because removals are triggered from <c>async void</c>
+    /// connection-status handlers: letting the exception escape there faults the process instead of
+    /// just this call, which made the app exit on network changes.
+    /// </remarks>
+    private async Task RemoveIgnoringMissingAsync(Func<IAsyncAction> remove)
+    {
+        try
+        {
+            await remove();
+        }
+        catch (Exception ex) when (ex is COMException { HResult: ElementNotFound })
+        {
+            logger.Debug("Notification already gone, nothing to remove");
+        }
+        catch (Exception ex)
+        {
+            logger.Warn("Failed to remove notification", ex);
+        }
+    }
+
+    private const int ElementNotFound = unchecked((int)0x80070490);
 }

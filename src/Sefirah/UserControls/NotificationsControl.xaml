@@ -41,12 +41,24 @@
                 FontSize="20"
                 FontWeight="SemiBold"
                 Text="{helpers:ResourceString Name=Notifications}" />
-            <Button
+            <StackPanel
                 Grid.Column="1"
-                Background="Transparent"
-                BorderBrush="Transparent"
-                Command="{x:Bind ViewModel.ClearAllNotificationsCommand}"
-                Content="{helpers:ResourceString Name=NotificationsClearButton}" />
+                Orientation="Horizontal"
+                Spacing="4">
+                <Button
+                    Background="Transparent"
+                    BorderBrush="Transparent"
+                    Command="{x:Bind ViewModel.RefreshNotificationsCommand}"
+                    ToolTipService.ToolTip="{helpers:ResourceString Name=RefreshNotifications}"
+                    AutomationProperties.Name="{helpers:ResourceString Name=RefreshNotifications}">
+                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                </Button>
+                <Button
+                    Background="Transparent"
+                    BorderBrush="Transparent"
+                    Command="{x:Bind ViewModel.ClearAllNotificationsCommand}"
+                    Content="{helpers:ResourceString Name=NotificationsClearButton}" />
+            </StackPanel>
         </Grid>
 
         <ScrollViewer

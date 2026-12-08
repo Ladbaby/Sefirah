@@ -68,12 +68,16 @@ public class NotificationFeature(
         }
     }
 
-    private async void OnConnectionStatusChanged(object? sender, PairedDevice device)
+    private void OnConnectionStatusChanged(object? sender, PairedDevice device)
     {
-        if (device.IsConnected)
-        {
-            await ClearHistoryAsync(device);
-        }
+        if (!device.IsConnected) return;
+
+        // Deliberately does NOT clear history on reconnect. Reconnects are transient (Wi-Fi blips
+        // are routine), and wiping on every connect destroyed the user's history for a mere
+        // transport hiccup. The phone re-sends its still-active notifications on connect and those
+        // are merged over what is already stored. Clearing is an explicit user action
+        // (ClearAllNotification).
+        logger.Debug($"Device {device.Id} connected; keeping existing notification history");
     }
 
     public async Task HandleNotificationMessage(PairedDevice device, Data.Models.NotificationInfo message)
@@ -255,6 +259,35 @@ public class NotificationFeature(
         catch (Exception ex)
         {
             logger.Error("Error clearing all notifications", ex);
+        }
+    }
+
+    public async Task RefreshNotificationsAsync()
+    {
+        var activeDevice = deviceManager.ActiveDevice;
+        if (activeDevice is null) return;
+
+        try
+        {
+            // Reload from the database first so anything stored but not shown reappears, then ask
+            // the phone to re-send what is still live in its shade. The phone only knows about its
+            // own active notifications, so this is the only way to pick up ones that arrived while
+            // the session was down.
+            await LoadNotificationsFromDatabase(activeDevice);
+
+            if (activeDevice.IsConnected)
+            {
+                activeDevice.SendMessage(new RequestActiveNotifications());
+                logger.Info($"Requested active notifications from {activeDevice.Id}");
+            }
+            else
+            {
+                logger.Warn($"Cannot request active notifications: {activeDevice.Id} is not connected");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.Error("Error refreshing notifications", ex);
         }
     }
 

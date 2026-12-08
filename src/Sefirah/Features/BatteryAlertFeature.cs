@@ -59,7 +59,17 @@ public sealed class BatteryAlertFeature(
             return;
         }
 
-        await platformNotificationHandler.RemoveNotificationsByTagAndGroup(Constants.Notification.GetBatteryTag(device.Id), Constants.Notification.BatteryGroup);
+        try
+        {
+            await platformNotificationHandler.RemoveNotificationsByTagAndGroup(Constants.Notification.GetBatteryTag(device.Id), Constants.Notification.BatteryGroup);
+        }
+        catch (Exception ex)
+        {
+            // An exception escaping an async void handler is rethrown on the thread pool and takes
+            // the whole process down. Losing the battery toast cleanup on a disconnect is harmless,
+            // so log and carry on — a Wi-Fi blip must not close the app.
+            logger.LogWarning(ex, "Failed to clear low battery notification for {DeviceId}", device.Id);
+        }
     }
 
     private static bool ShouldShowLowBatteryAlert(BatteryState batteryState, int threshold) =>
